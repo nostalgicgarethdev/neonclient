@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NeonClient · read Solana from the bytes up</title>
+<meta name="description" content="NeonClient pulls real blocks from Solana mainnet and checks every transaction signature in your browser. An independent project built around Gemini 4 Neon.">
+<meta name="theme-color" content="#09090b">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:title" content="NeonClient">
+<meta property="og:description" content="Real Solana blocks, every signature checked in your browser.">
+<meta property="og:image" content="/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<canvas id="dots" aria-hidden="true"></canvas>
+<header class="bar">
+  <a class="brand" href="#overview" aria-label="NeonClient home">
+    <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path d="M9 24V8l14 16V8" fill="none" stroke="#ff4aa8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>NeonClient</span>
+  </a>
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <a role="tab" href="#overview" data-tab="overview">Overview</a>
+    <a role="tab" href="#verify" data-tab="verify">Verify</a>
+    <a role="tab" href="#network" data-tab="network">Network</a>
+    <a role="tab" href="#neon" data-tab="neon">Neon</a>
+    <a role="tab" href="#limits" data-tab="limits">Limits</a>
+  </nav>
+</header>
+
+<main>
+<section id="overview" class="pane" data-pane="overview">
+  <p class="eyebrow">Independent project</p>
+  <h1>Read Solana from the bytes up.</h1>
+  <p class="lead">NeonClient pulls real blocks from Solana mainnet and checks every transaction signature on your own machine. No wallet, no keys, nothing to install. It is the first piece of a client built around Gemini 4 Neon, the coding model Anatoly Yakovenko has been posting about.</p>
+  <div class="cta">
+    <a class="btn primary" href="#verify">Verify a block</a>
+    <a class="btn" href="#neon">What is Neon</a>
+  </div>
+
+  <div class="stats" id="hero-stats">
+    <div><span class="k">finalized slot</span><b id="h-slot">–</b></div>
+    <div><span class="k">epoch</span><b id="h-epoch">–</b></div>
+    <div><span class="k">non-vote tx / s</span><b id="h-tps">–</b></div>
+    <div><span class="k">source</span><b>public RPC</b></div>
+  </div>
+
+  <div class="grid3">
+    <article>
+      <h3>Checked here, not trusted</h3>
+      <p>The block comes from a public RPC node. Every signature in it is verified by your browser's own Ed25519, so a bad one has nowhere to hide.</p>
+    </article>
+    <article>
+      <h3>All three formats</h3>
+      <p>Legacy, v0 and the new v1 transaction layout, where signatures sit at the end. v1 already makes up a large share of mainnet blocks.</p>
+    </article>
+    <article>
+      <h3>Read only</h3>
+      <p>It never asks for a key and never sends a transaction. Everything on this site is a read.</p>
+    </article>
+  </div>
+
+  <h2>How it works</h2>
+  <ol class="steps">
+    <li><b>Fetch.</b> Ask a public RPC node for the latest finalized block as raw transaction bytes.</li>
+    <li><b>Parse.</b> Split each transaction into its message and its signatures, by the wire format for its version.</li>
+    <li><b>Verify.</b> Check each signature against the signer's public key over the exact message bytes.</li>
+    <li><b>Show.</b> One square per signature. Filled means it checked out.</li>
+  </ol>
+</section>
+
+<section id="verify" class="pane" data-pane="verify" hidden>
+  <p class="eyebrow">Verify</p>
+  <h2 class="h1like">Check a block.</h2>
+  <p class="lead">Fetches a finalized mainnet block and verifies every transaction signature in it, here, in this tab.</p>
+  <div class="controls">
+    <button class="btn primary" id="v-latest">Verify latest block</button>
+    <form id="v-form" class="slotform">
+      <label for="v-slot" class="k">or a slot</label>
+      <input id="v-slot" inputmode="numeric" autocomplete="off" placeholder="slot number" spellcheck="false">
+      <button class="btn" type="submit">Verify</button>
+    </form>
+  </div>
+  <p class="status" id="v-status" role="status">Idle.</p>
+
+  <div class="result" id="v-result" hidden>
+    <div class="tally">
+      <div><span class="k">signatures checked</span><b id="r-sigs">–</b></div>
+      <div><span class="k">failed</span><b id="r-bad">–</b></div>
+      <div><span class="k">transactions</span><b id="r-tx">–</b></div>
+      <div><span class="k">verify time</span><b id="r-ms">–</b></div>
+    </div>
+    <div class="squares-wrap">
+      <div class="squares" id="squares" aria-label="One square per signature"></div>
+      <p class="caption" id="r-cap"></p>
+    </div>
+    <dl class="facts">
+      <div><dt>slot</dt><dd id="f-slot"></dd></div>
+      <div><dt>blockhash</dt><dd class="mono" id="f-hash"></dd></div>
+      <div><dt>parent blockhash</dt><dd class="mono" id="f-prev"></dd></div>
+      <div><dt>block time</dt><dd id="f-time"></dd></div>
+      <div><dt>tx formats</dt><dd id="f-ver"></dd></div>
+      <div><dt>failed on chain</dt><dd id="f-err"></dd></div>
+    </dl>
+  </div>
+  <p class="note">Public RPC nodes rate-limit. If a request is refused, wait a few seconds and try again.</p>
+</section>
+
+<section id="network" class="pane" data-pane="network" hidden>
+  <p class="eyebrow">Network</p>
+  <h2 class="h1like">Mainnet right now.</h2>
+  <p class="lead">Read live from a public RPC node every few seconds. Nothing on this page is made up; a dash means the node did not answer.</p>
+  <div class="stats big">
+    <div><span class="k">finalized slot</span><b id="n-slot">–</b></div>
+    <div><span class="k">block height</span><b id="n-height">–</b></div>
+    <div><span class="k">epoch</span><b id="n-epoch">–</b></div>
+    <div><span class="k">node version</span><b id="n-ver">–</b></div>
+  </div>
+  <div class="meter">
+    <div class="meter-head"><span class="k">epoch progress</span><span id="n-pct" class="k">–</span></div>
+    <div class="bar-track"><i id="n-bar"></i></div>
+    <p class="caption" id="n-eta"></p>
+  </div>
+  <div class="stats big">
+    <div><span class="k">all tx / s</span><b id="n-tps-all">–</b></div>
+    <div><span class="k">non-vote tx / s</span><b id="n-tps-nv">–</b></div>
+    <div><span class="k">slots sampled</span><b id="n-samp">–</b></div>
+    <div><span class="k">updated</span><b id="n-upd">–</b></div>
+  </div>
+  <p class="note">Rates come from the node's last recent-performance sample (about a minute of slots). The version shown is the RPC node's, not the whole network's.</p>
+</section>
+
+<section id="neon" class="pane" data-pane="neon" hidden>
+  <p class="eyebrow">Neon</p>
+  <h2 class="h1like">What Neon is.</h2>
+  <p class="lead">Neon is Gemini 4 Neon, a coding model from Google DeepMind that shipped on 18 November 2026. In toly's posts, "neon" means this model.</p>
+
+  <div class="two">
+    <div>
+      <h3>From Google's announcement</h3>
+      <ul class="plain">
+        <li>Released 18 November 2026 in the Gemini API, AI Studio and Google Antigravity.</li>
+        <li>Priced at $3 per million input tokens and $15 per million output tokens, with a 1 million token context window on the API.</li>
+        <li>Google reports it ranks first on the Artificial Analysis Coding Agent Index (58.6) and scores 65.2% on Terminal-Bench 4.1. Those are Google's figures.</li>
+        <li>In Antigravity it can act as an orchestrator that directs Hydrogen subagents.</li>
+      </ul>
+      <p class="src"><a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-neon/" target="_blank" rel="noopener">Introducing Gemini 4 Neon, Google</a></p>
+    </div>
+    <div>
+      <h3>What toly has said</h3>
+      <ul class="quotes">
+        <li><q>Thank you @Google. You took the soul out of programming with Go, and you bottled that dead eyed L7 pedantic engineer into neon.</q><a href="https://x.com/toly/status/2127047264493617476" target="_blank" rel="noopener">29 Nov</a></li>
+        <li><q>In one night of me copying and pasting alessandros complaints to neon it beat agaves next jit</q><a href="https://x.com/toly/status/2127431768261411092" target="_blank" rel="noopener">30 Nov</a></li>
+        <li><q>I one shot a perp DEX without any lof/dos bugs just by asking neon to prove no one can claim my bug bounty</q><a href="https://x.com/toly/status/2127571004033814981" target="_blank" rel="noopener">1 Dec</a></li>
+        <li><q>Lean and neon have gaslighted me to up the bounty to $6942.0</q><a href="https://x.com/toly/status/2128255918794219714" target="_blank" rel="noopener">2 Dec</a></li>
+      </ul>
+      <p class="src">These are toly's own claims, quoted as posted. We have not reproduced them.</p>
+    </div>
+  </div>
+
+  <h3>Why a client</h3>
+  <p class="body">Lean Client showed that a whole Solana client can be written by agents and made checkable. toly's replies to it point at asking models such as Neon to argue the safety of such a client, after getting it to work first. NeonClient starts at the smallest honest piece of that: reading the chain and checking what it can check, with no trust in the node it fetched from.</p>
+  <p class="src"><a href="https://x.com/toly/status/2128130174839660984" target="_blank" rel="noopener">toly on proving a model-written client, 2 Dec</a></p>
+</section>
+
+<section id="limits" class="pane" data-pane="limits" hidden>
+  <p class="eyebrow">Limits</p>
+  <h2 class="h1like">Where the line is.</h2>
+  <p class="lead">What this is, and what it is not. Read this before you rely on it.</p>
+  <div class="grid3 limits">
+    <article><h3>Not a validator</h3><p>It does not join gossip, receive shreds, execute transactions or vote. It reads blocks that an RPC node already has.</p></article>
+    <article><h3>Signatures only</h3><p>It proves the signatures in a block are valid for the bytes they cover. It does not check bank hashes, account state or that the node showed you the real block.</p></article>
+    <article><h3>Depends on one node</h3><p>Blocks and network figures come from a public RPC endpoint. If it is down or limiting you, the tool waits.</p></article>
+    <article><h3>Browser support</h3><p>Needs Ed25519 in the Web Crypto API: current Chrome, Edge, Safari and Firefox. Older browsers will say so.</p></article>
+    <article><h3>Not proven</h3><p>There are no formal proofs here. The code is plain JavaScript you can read in your browser's source view.</p></article>
+    <article><h3>Independent</h3><p>Not affiliated with Google, the Solana Foundation or Lean Client. No token, no contract address.</p></article>
+  </div>
+</section>
+</main>
+
+<footer>
+  <span>NeonClient. Read only. Independent.</span>
+  <span><a href="https://github.com/nostalgicgarethdev/neonclient" target="_blank" rel="noopener">Source on GitHub</a> <span class="mono">· data: solana-rpc.publicnode.com</span></span>
+</footer>
+<script src="/app.js"></script>
+</body>
+</html>
