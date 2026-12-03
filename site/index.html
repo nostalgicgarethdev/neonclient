@@ -28,6 +28,7 @@
   <nav class="tabs" role="tablist" aria-label="Sections">
     <a role="tab" href="#overview" data-tab="overview">Overview</a>
     <a role="tab" href="#verify" data-tab="verify">Verify</a>
+    <a role="tab" href="#inspect" data-tab="inspect">Inspect</a>
     <a role="tab" href="#replay" data-tab="replay">Replay</a>
     <a role="tab" href="#feed" data-tab="feed">Feed</a>
     <a role="tab" href="#network" data-tab="network">Network</a>
@@ -136,7 +137,15 @@ const ok = await crypto.subtle.verify(
       <div><span class="k">failed</span><b id="r-bad">–</b></div>
       <div><span class="k">transactions</span><b id="r-tx">–</b></div>
       <div><span class="k">verify time</span><b id="r-ms">–</b></div>
+      <div><span class="k">speed on this device</span><b id="r-sps">–</b></div>
     </div>
+    <div class="stats2">
+      <div><span class="k">vote vs other</span><b id="st-vote">–</b></div>
+      <div><span class="k">fees paid in block</span><b id="st-fee">–</b></div>
+      <div><span class="k">compute used</span><b id="st-cu">–</b></div>
+      <div class="wide"><span class="k">top programs (transactions)</span><b id="st-prog">–</b></div>
+    </div>
+    <p><button class="btn" id="v-share" type="button">Copy receipt link</button></p>
     <div class="squares-wrap">
       <div class="squares" id="squares" aria-label="One square per signature"></div>
       <p class="caption" id="r-cap"></p>
@@ -150,7 +159,33 @@ const ok = await crypto.subtle.verify(
       <div><dt>failed on chain</dt><dd id="f-err"></dd></div>
     </dl>
   </div>
-  <p class="note">Public RPC nodes rate-limit. If a request is refused, wait a few seconds and try again.</p>
+  <p class="note">The receipt link re-runs the check on whoever opens it. It is not a signed attestation. Public RPC nodes rate-limit. If a request is refused, wait a few seconds and try again.</p>
+</section>
+
+<section id="inspect" class="pane" data-pane="inspect" hidden>
+  <p class="eyebrow">Inspect</p>
+  <h2 class="h1like">Paste a signature. See what it really is.</h2>
+  <p class="lead">Fetches one finalized transaction, checks its signatures in your browser, and shows the accounts, programs, fee and compute it used.</p>
+  <form id="in-form" class="slotform" style="margin-bottom:10px">
+    <input id="in-sig" class="wideinput" autocomplete="off" spellcheck="false" placeholder="transaction signature">
+    <button class="btn primary" id="in-go" type="submit">Inspect</button>
+    <button class="btn" id="in-feed" type="button">Use a recent one</button>
+  </form>
+  <p class="status" id="in-status" role="status">Idle.</p>
+  <div id="in-result" hidden>
+    <dl class="facts">
+      <div><dt>signatures</dt><dd id="in-sigs"></dd></div>
+      <div><dt>format</dt><dd id="in-ver"></dd></div>
+      <div><dt>slot and time</dt><dd id="in-slot"></dd></div>
+      <div><dt>result</dt><dd id="in-res"></dd></div>
+      <div><dt>fee</dt><dd id="in-fee"></dd></div>
+      <div><dt>compute units</dt><dd id="in-cu"></dd></div>
+      <div><dt>programs called</dt><dd id="in-prog"></dd></div>
+    </dl>
+    <h3 style="margin-top:28px">Accounts</h3>
+    <div class="keys" id="in-keys"></div>
+  </div>
+  <p class="note">Programs come from the transaction's own logs. Accounts loaded through address lookup tables are not listed. A transaction can have valid signatures and still have failed on chain.</p>
 </section>
 
 <section id="replay" class="pane" data-pane="replay" hidden>

@@ -12,6 +12,8 @@
 
 - **Overview.** A live field of dots, one per signature in the latest finalized block, filling as the signatures are checked. Live slot, epoch and throughput beside it.
 - **Verify.** Fetch the latest block, or any slot you type, and check every transaction signature with the browser's own Ed25519.
+- **Inspect.** Paste a transaction signature: it is fetched, its signatures are checked in the browser, and its accounts, programs (from its logs), fee and compute units are shown.
+- **Block stats and receipts.** Verify also shows vote vs other transactions, fees, compute and top programs for the block, your device's signatures per second, and a `?slot=` receipt link that re-runs the check for whoever opens it (not a signed attestation).
 - **Replay.** Start at the latest finalized block, walk back through its parents, then replay the blocks oldest first. Each block's signatures are checked and each block's previous blockhash is compared with its parent's blockhash (the chain check).
 - **Feed.** Every new finalized block is fetched and verified, with a rolling sample of its non-vote transactions.
 - **Network.** Live finalized slot, block height, epoch progress, transactions per second and the node version.

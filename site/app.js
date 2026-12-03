@@ -70,7 +70,8 @@ function parseTx(a){
     var ns=a[1];if(!ns||a.length<42+32*ns+64*ns)return null;
     var end=a.length-64*ns,msg=a.subarray(0,end);
     for(i=0;i<ns;i++)items.push({pk:a.subarray(42+32*i,74+32*i),sig:a.subarray(end+64*i,end+64*i+64),msg:msg});
-    return{ver:'v1',items:items};
+    var nk=a[41],keys=[];for(i=0;i<nk;i++)keys.push(a.subarray(42+32*i,74+32*i));
+    return{ver:'v1',items:items,keys:keys,nsig:ns};
   }
   var c=cu16(a,0),n=c[0],o=c[1];
   var sigs=[];for(i=0;i<n;i++){sigs.push(a.subarray(o,o+64));o+=64}
@@ -79,8 +80,9 @@ function parseTx(a){
   if(msg2[p]!==n)return null; // header must agree with signature count
   p+=3;var k=cu16(msg2,p);p+=k[1];
   if(k[0]<n)return null;
+  var keys2=[];for(i=0;i<k[0];i++)keys2.push(msg2.subarray(p+32*i,p+32*i+32));
   for(i=0;i<n;i++)items.push({pk:msg2.subarray(p+32*i,p+32*i+32),sig:sigs[i],msg:msg2});
-  return{ver:ver,items:items};
+  return{ver:ver,items:items,keys:keys2,nsig:n};
 }
 
 
@@ -117,7 +119,7 @@ function checkBlock(slot){
       if(!pt){ver.other++;continue}
       ver[pt.ver]++;var st=todo.length;for(var j=0;j<pt.items.length;j++)todo.push(pt.items[j]);
       var pg=topProgram(txs[i].meta);
-      rows.push({start:st,count:pt.items.length,sig:b58(pt.items[0].sig),payer:b58(pt.items[0].pk),ver:pt.ver,fee:txs[i].meta?txs[i].meta.fee:null,err:!!(txs[i].meta&&txs[i].meta.err),prog:pg.label,vote:pg.vote});
+      rows.push({start:st,count:pt.items.length,sig:b58(pt.items[0].sig),payer:b58(pt.items[0].pk),ver:pt.ver,fee:txs[i].meta?txs[i].meta.fee:null,err:!!(txs[i].meta&&txs[i].meta.err),prog:pg.label,vote:pg.vote,cu:txs[i].meta&&txs[i].meta.computeUnitsConsumed||0});
     }
     var t0=performance.now(),cache={},results=new Array(todo.length);
     function keyFor(pk){var k=pk.join(',');return cache[k]||(cache[k]=crypto.subtle.importKey('raw',pk,{name:'Ed25519'},false,['verify']))}
@@ -130,8 +132,11 @@ function checkBlock(slot){
     }
     return step().then(function(){
       var good=0;results.forEach(function(r){if(r)good++});
+      var vt=0,fees=0,cus=0,pc={};rows.forEach(function(r){if(r.vote)vt++;fees+=r.fee||0;cus+=r.cu||0;pc[r.prog]=(pc[r.prog]||0)+1});
+      var progs=Object.keys(pc).map(function(k){return[k,pc[k]]}).sort(function(a,b){return b[1]-a[1]});
+      var stats={vote:vt,nonVote:rows.length-vt,fees:fees,cu:cus,progs:progs.slice(0,6)};
       rows.forEach(function(r){r.ok=true;for(var q=r.start;q<r.start+r.count;q++)if(!results[q])r.ok=false});
-      return{slot:slot,block:b,tx:txs.length,ver:ver,failedChain:failedChain,rows:rows,results:results,good:good,bad:results.length-good,ms:Math.round(performance.now()-t0)};
+      return{slot:slot,block:b,tx:txs.length,ver:ver,failedChain:failedChain,rows:rows,stats:stats,results:results,good:good,bad:results.length-good,ms:Math.round(performance.now()-t0)};
     });
   });
 }
@@ -144,7 +149,7 @@ function record(r){
 }
 
 /* ---- verify tab ---- */
-var busy=false;
+var busy=false,lastSlot=0;
 function status(t,err){var s=$('v-status');s.textContent=t;s.className='status'+(err?' err':'')}
 function verifyTab(slot){
   if(busy)return;busy=true;$('v-latest').disabled=true;status(slot?'Fetching block '+fmt(slot)+' ...':'Fetching the latest finalized block ...');
@@ -158,6 +163,10 @@ function verifyTab(slot){
     $('f-ver').textContent=['legacy '+r.ver.legacy,'v0 '+r.ver.v0,'v1 '+r.ver.v1].concat(r.ver.other?['not parsed '+r.ver.other]:[]).join('  \u00b7  ');
     $('f-err').textContent=fmt(r.failedChain)+' of '+fmt(r.tx)+' (signatures still valid; the program rejected them)';
     $('r-tx').textContent=fmt(r.tx);$('r-sigs').textContent=fmt(n);$('r-bad').textContent=fmt(r.bad);$('r-ms').textContent=r.ms+' ms';
+    var sps=r.ms>0?Math.round(n/(r.ms/1000)):n*1000;$('r-sps').textContent=fmt(sps)+' /s';
+    var st=r.stats;$('st-vote').textContent=fmt(st.vote)+' vote, '+fmt(st.nonVote)+' other';$('st-fee').textContent=(st.fees/1e9).toFixed(6)+' SOL ('+fmt(st.fees)+' lamports)';$('st-cu').textContent=fmt(st.cu)+' compute units';
+    $('st-prog').textContent=st.progs.map(function(p){return p[0]+' '+p[1]}).join('  \u00b7  ')||'none';
+    lastSlot=r.slot;
     $('r-cap').textContent=(n>MAX?'Showing the first '+fmt(MAX)+' of '+fmt(n)+' signatures. ':'')+'A full dot passed Ed25519 verification against the signer\'s key.'+(r.ver.other?' '+r.ver.other+' transaction(s) were in a layout this page does not parse and were not counted.':'');
     status(r.bad?r.bad+' signature(s) failed.':'Done. All '+fmt(r.good)+' signatures in slot '+fmt(r.slot)+' are valid.');
     record(r);
@@ -255,6 +264,58 @@ heroRun();heroSchedule();
   if(foot){foot.innerHTML='';var fl=document.createElement('a');fl.href='#coin';fl.textContent=ca;foot.appendChild(fl)}
   var ind=document.querySelector('#limits .limits article:last-child p');
   if(ind)ind.textContent='Not affiliated with Google, the Solana Foundation or Lean Client. The token is a Solana coin on pump.fun, not an Elysium contract.';
+})();
+
+/* ---- receipt link ---- */
+$('v-share').addEventListener('click',function(){
+  if(!lastSlot)return;var u=location.origin+'/?slot='+lastSlot+'#verify',b=this;
+  var d=function(){b.textContent='Link copied';setTimeout(function(){b.textContent='Copy receipt link'},1500)};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(u).then(d,d);else d();
+});
+
+/* ---- transaction inspector ---- */
+var inBusy=false;
+function inStatus(t,err){var e=$('in-status');e.textContent=t;e.className='status'+(err?' err':'')}
+function inspect(sig){
+  if(inBusy)return;sig=(sig||'').trim();
+  if(!/^[1-9A-HJ-NP-Za-km-z]{64,90}$/.test(sig)){inStatus('That does not look like a transaction signature (base58, 64 to 90 characters).',true);return}
+  inBusy=true;$('in-go').disabled=true;inStatus('Fetching the transaction ...');$('in-result').hidden=true;
+  edSupported().then(function(ok){if(!ok)throw new Error('This browser does not support Ed25519 in Web Crypto.');
+    return rpc('getTransaction',[sig,{encoding:'base64',maxSupportedTransactionVersion:1,commitment:'finalized'}])}).then(function(t){
+    if(!t)throw new Error('No finalized transaction with that signature. It may be too old for this node, or not finalized yet.');
+    var raw=b64(t.transaction[0]),pt=parseTx(raw);
+    if(!pt)throw new Error('This transaction is in a layout this page does not parse.');
+    var cache={};
+    return Promise.all(pt.items.map(function(it){return crypto.subtle.importKey('raw',it.pk,{name:'Ed25519'},false,['verify']).then(function(k){return crypto.subtle.verify({name:'Ed25519'},k,it.sig,it.msg)}).catch(function(){return false})})).then(function(rs){
+      var m=t.meta||{},logs=m.logMessages||[],progs=[];
+      logs.forEach(function(l){var x=/^Program (\w+) invoke \[1\]$/.exec(l);if(x&&progs.indexOf(x[1])<0)progs.push(x[1])});
+      var good=rs.filter(Boolean).length;
+      $('in-sigs').textContent=good+' of '+rs.length+' valid';
+      $('in-ver').textContent=pt.ver+', '+raw.length+' bytes';
+      $('in-slot').textContent=fmt(t.slot)+(t.blockTime?'  \u00b7  '+new Date(t.blockTime*1000).toLocaleString():'');
+      $('in-res').textContent=m.err?'Failed on chain: '+JSON.stringify(m.err).slice(0,120):'Succeeded';
+      $('in-fee').textContent=(m.fee!=null?fmt(m.fee)+' lamports ('+(m.fee/1e9).toFixed(9)+' SOL)':'not reported');
+      $('in-cu').textContent=m.computeUnitsConsumed!=null?fmt(m.computeUnitsConsumed):'not reported';
+      $('in-prog').textContent=progs.map(function(p){return (PROGS[p]||p)}).join(', ')||'none reported';
+      var host=$('in-keys');host.textContent='';
+      pt.keys.slice(0,24).forEach(function(k,i){var d=document.createElement('div');d.className='tr2';var a=document.createElement('span');a.className='m';a.textContent=b58(k);var b=document.createElement('span');b.className=i<pt.nsig?'yes':'';b.textContent=i<pt.nsig?(i===0?'fee payer, signer':'signer'):'account';d.appendChild(a);d.appendChild(b);host.appendChild(d)});
+      if(pt.keys.length>24){var more=document.createElement('p');more.className='caption';more.textContent='Showing 24 of '+pt.keys.length+' accounts.';host.appendChild(more)}
+      $('in-result').hidden=false;
+      inStatus(good===rs.length?'Done. Every signature on this transaction is valid.':(rs.length-good)+' signature(s) failed.');
+    });
+  }).catch(function(e){inStatus(e.message||String(e),true)}).then(function(){inBusy=false;$('in-go').disabled=false});
+}
+$('in-form').addEventListener('submit',function(e){e.preventDefault();var v=$('in-sig').value;history.replaceState(null,'','/?sig='+encodeURIComponent(v.trim())+'#inspect');inspect(v)});
+$('in-feed').addEventListener('click',function(){
+  inStatus('Picking a recent transaction ...');
+  checkBlock(null).then(function(r){var x=r.rows.filter(function(q){return !q.vote})[0];if(!x)throw new Error('No non-vote transaction in that block. Try again.');$('in-sig').value=x.sig;inspect(x.sig)}).catch(function(e){inStatus(e.message||String(e),true)});
+});
+
+/* ---- deep links: ?slot= and ?sig= ---- */
+(function(){
+  var q=new URLSearchParams(location.search),sl=q.get('slot'),sg=q.get('sig');
+  if(sl&&/^\d{1,12}$/.test(sl)){location.hash='#verify';$('v-slot').value=sl;setTimeout(function(){verifyTab(parseInt(sl,10))},400)}
+  else if(sg){location.hash='#inspect';$('in-sig').value=sg;setTimeout(function(){inspect(sg)},400)}
 })();
 
 /* ---- replay and chain check ---- */
