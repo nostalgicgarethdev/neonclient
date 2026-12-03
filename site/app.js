@@ -84,7 +84,7 @@ function parseTx(a){
 }
 
 
-var COIN=null; // set to {ca:'...'} only when a real contract address exists
+var COIN={ca:'AgnAmtYN7pvGQ5mrNpjbkaXrN3huarXnimy61rDgpump',name:'Neon Client',ticker:'NEON'}; // verified on-chain 2026-12-03; Token-2022, created by 2Mcp
 var sess={sigs:0,bad:0};
 function bump(id,v){var e=$(id);e.textContent=fmt(v);e.classList.remove('tick');void e.offsetWidth;e.classList.add('tick')}
 function ed25519Ok(){return crypto&&crypto.subtle?crypto.subtle.importKey('raw',new Uint8Array(32),{name:'Ed25519'},false,['verify']).then(function(){return true},function(e){return !!(e&&e.name==='DataError')}):Promise.resolve(false)}
@@ -211,7 +211,51 @@ function heroSchedule(){clearInterval(heroTimer);heroTimer=setInterval(function(
 heroRun();heroSchedule();
 
 /* ---- coin slot ---- */
-if(COIN&&COIN.ca){var cb=$('coinbox');cb.innerHTML='<span class="k">contract address</span><b>NEON</b><p class="ca">'+COIN.ca.replace(/[^A-Za-z0-9]/g,'')+'</p>';$('foot-coin').textContent='CA '+COIN.ca.slice(0,6)+'...'}
+(function(){
+  if(!COIN||!COIN.ca)return;
+  var ca=String(COIN.ca).replace(/[^A-Za-z0-9]/g,'');
+  if(ca.length<32)return;
+  var name=String(COIN.name||'').replace(/[<>]/g,'');
+  var ticker=String(COIN.ticker||'').replace(/[<>]/g,'');
+  var pump='https://pump.fun/coin/'+ca;
+  function copyBtn(){
+    var b=document.createElement('button');b.type='button';b.className='copy';b.textContent='Copy';
+    b.addEventListener('click',function(){
+      var done=function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1400)};
+      if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(ca).then(done,function(){done()});
+      else done();
+    });
+    return b;
+  }
+  var pane=document.querySelector('#coin');
+  if(pane){
+    var h=pane.querySelector('.h1like'); if(h)h.textContent=name+(ticker?' ('+ticker+')':'');
+    var lead=pane.querySelector('.lead'); if(lead)lead.textContent='A Solana token on pump.fun. This is not an Elysium contract, and it is not required to use the tools on this site.';
+  }
+  var cb=$('coinbox');
+  if(cb){
+    cb.innerHTML='';
+    var k=document.createElement('span');k.className='k';k.textContent='contract address';cb.appendChild(k);
+    var title=document.createElement('b');title.textContent=(name||'token')+(ticker?'  ·  '+ticker:'');cb.appendChild(title);
+    var row=document.createElement('div');row.className='ca-row';
+    var addr=document.createElement('p');addr.className='ca';addr.textContent=ca;row.appendChild(addr);row.appendChild(copyBtn());
+    cb.appendChild(row);
+    var links=document.createElement('p');links.className='ca-links';
+    var a=document.createElement('a');a.href=pump;a.target='_blank';a.rel='noopener';a.textContent='View on pump.fun';
+    links.appendChild(a);cb.appendChild(links);
+  }
+  var strip=document.createElement('div');strip.className='ca-strip';
+  var lab=document.createElement('span');lab.className='k';lab.textContent=(ticker||'token');strip.appendChild(lab);
+  var sc=document.createElement('span');sc.className='ca';sc.textContent=ca;strip.appendChild(sc);
+  strip.appendChild(copyBtn());
+  var sa=document.createElement('a');sa.href=pump;sa.target='_blank';sa.rel='noopener';sa.textContent='pump.fun';strip.appendChild(sa);
+  var bar=document.querySelector('header.bar');
+  if(bar&&bar.parentNode)bar.parentNode.insertBefore(strip, bar.nextSibling);
+  var foot=$('foot-coin');
+  if(foot){foot.innerHTML='';var fl=document.createElement('a');fl.href='#coin';fl.textContent=ca;foot.appendChild(fl)}
+  var ind=document.querySelector('#limits .limits article:last-child p');
+  if(ind)ind.textContent='Not affiliated with Google, the Solana Foundation or Lean Client. The token is a Solana coin on pump.fun, not an Elysium contract.';
+})();
 
 /* ---- replay and chain check ---- */
 var rpBusy=false;

@@ -146,3 +146,16 @@ select{font:inherit;font-size:15px;color:var(--fg);background:#0e0d11;border:1px
 .tr.new{animation:rowin .6s cubic-bezier(.2,.7,.2,1)}
 @keyframes rowin{from{opacity:0;transform:translateY(-8px);background:rgba(255,74,168,.16)}to{opacity:1;transform:none}}
 .feed .tr{grid-template-columns:.9fr 1.3fr 1.1fr 1fr .7fr .7fr}
+
+.ca-strip{position:relative;z-index:9;display:flex;align-items:center;gap:12px 16px;flex-wrap:wrap;padding:8px 22px;padding-left:max(22px,env(safe-area-inset-left));background:rgba(9,9,11,.86);border-bottom:1px solid var(--ln);backdrop-filter:saturate(1.2) blur(12px)}
+.ca-strip .ca{font:12.5px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ac2);word-break:break-all;min-width:0;flex:1}
+.ca-strip a,.ca-links a{color:var(--ac2);text-decoration:none}
+.ca-strip a:hover,.ca-links a:hover{text-decoration:underline}
+.copy{appearance:none;font:12.5px/1 InterLocal,sans-serif;font-weight:550;color:var(--fg);background:rgba(255,255,255,.06);border:1px solid #34313d;border-radius:999px;padding:5px 12px;cursor:pointer}
+.copy:hover{background:rgba(255,255,255,.1)}
+.coinbox .ca-row{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;margin:4px 0 12px}
+.coinbox .ca{flex:1;min-width:0;margin:0;padding-top:4px}
+.ca-links{margin-top:8px}
+footer a{color:var(--ac2);text-decoration:none}
+footer a:hover{text-decoration:underline}
+footer #foot-coin a{font-family:ui-monospace,Menlo,monospace;font-size:12px;word-break:break-all}
