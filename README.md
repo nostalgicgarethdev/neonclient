@@ -18,7 +18,7 @@
 - **Feed.** Every new finalized block is fetched and verified, with a rolling sample of its non-vote transactions.
 - **Network.** Live finalized slot, block height, epoch progress, transactions per second and the node version.
 - **Read only.** No wallet, no keys, never sends a transaction.
-- **Coin.** A Solana token named Neon Client (ticker NEON) lives at `AgnAmtYN7pvGQ5mrNpjbkaXrN3huarXnimy61rDgpump` on pump.fun. It is not required to use the tools. The address is set in `COIN` in `site/app.js`.
+- **Coin.** No contract address is listed on the site or in this repository. If one is published, it will appear on neonclient.monster and here.
 
 It is an independent project built around Gemini 4 Neon (see below). It is not affiliated with Google, the Solana Foundation or Lean Client.
 

@@ -86,7 +86,7 @@ function parseTx(a){
 }
 
 
-var COIN={ca:'AgnAmtYN7pvGQ5mrNpjbkaXrN3huarXnimy61rDgpump',name:'Neon Client',ticker:'NEON'}; // verified on-chain 2026-12-03; Token-2022, created by 2Mcp
+var COIN=null;
 var sess={sigs:0,bad:0};
 function bump(id,v){var e=$(id);e.textContent=fmt(v);e.classList.remove('tick');void e.offsetWidth;e.classList.add('tick')}
 function ed25519Ok(){return crypto&&crypto.subtle?crypto.subtle.importKey('raw',new Uint8Array(32),{name:'Ed25519'},false,['verify']).then(function(){return true},function(e){return !!(e&&e.name==='DataError')}):Promise.resolve(false)}
