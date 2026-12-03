@@ -1,18 +1,22 @@
-<p align="center"><img src="assets/logo.png" alt="NeonClient logo" width="160"></p>
+<p align="center"><img src="assets/logo.png" alt="Neon Client logo" width="160"></p>
 
-<h1 align="center">NeonClient</h1>
+<h1 align="center">Neon Client</h1>
 
 <p align="center">Read Solana from the bytes up. Real mainnet blocks, every transaction signature checked in your browser.</p>
 
-<p align="center"><a href="https://neonclient.vercel.app">neonclient.vercel.app</a></p>
+<p align="center"><a href="https://neonclient.monster">neonclient.monster</a></p>
 
 ![banner](assets/banner.png)
 
 ## What it does
 
-- **Verify.** Fetches a finalized mainnet block (the latest, or any slot you type) and verifies every transaction signature with the browser's own Ed25519. One square per signature.
-- **Network.** Live finalized slot, block height, epoch progress, transactions per second and the RPC node's version.
-- **Read only.** No wallet, no keys, never sends a transaction. No token, no contract address.
+- **Overview.** A live field of dots, one per signature in the latest finalized block, filling as the signatures are checked. Live slot, epoch and throughput beside it.
+- **Verify.** Fetch the latest block, or any slot you type, and check every transaction signature with the browser's own Ed25519.
+- **Replay.** Start at the latest finalized block, walk back through its parents, then replay the blocks oldest first. Each block's signatures are checked and each block's previous blockhash is compared with its parent's blockhash (the chain check).
+- **Feed.** Every new finalized block is fetched and verified, with a rolling sample of its non-vote transactions.
+- **Network.** Live finalized slot, block height, epoch progress, transactions per second and the node version.
+- **Read only.** No wallet, no keys, never sends a transaction.
+- **No token.** There is no coin and no contract address. A `COIN` slot in `site/app.js` is `null`.
 
 It is an independent project built around Gemini 4 Neon (see below). It is not affiliated with Google, the Solana Foundation or Lean Client.
 
@@ -30,15 +34,16 @@ The parser and verifier are in [`site/app.js`](site/app.js), a few dozen lines o
 ## Limits
 
 - Not a validator: no gossip, shreds, execution or voting.
-- Signatures only. It does not check bank hashes or account state, and it trusts the RPC node to have returned the real block.
-- Depends on one public RPC node (`solana-rpc.publicnode.com`), which can rate-limit. Note that `api.mainnet-beta.solana.com` refuses browser origins with a 403.
+- Signatures and parent links only. It does not check bank hashes or account state, and it trusts the RPC node to have returned the real chain.
+- Depends on an RPC node. The site calls a small allowlisted proxy at `/api/rpc` (`site/api/rpc.js`) which forwards to an RPC URL held in the `HELIUS_RPC_URL` environment variable on the server, and falls back to `solana-rpc.publicnode.com`. The URL is never in this repository or in the browser. `api.mainnet-beta.solana.com` refuses browser origins with a 403.
+- The chain check compares reported blockhashes only. It does not verify proof of history or bank hashes.
 - Needs Ed25519 in the Web Crypto API (current Chrome, Edge, Safari, Firefox).
 - No formal proofs.
 - Throughput figures are the node's last one-minute performance sample, as reported.
 
 ## Run locally
 
-It is a static site. No build step.
+It is a static site plus one serverless function. No build step. Locally the page falls back to the public RPC when `/api/rpc` is absent.
 
 ```sh
 git clone https://github.com/nostalgicgarethdev/neonclient
@@ -47,7 +52,7 @@ python3 -m http.server 8080
 # open http://localhost:8080
 ```
 
-`art/gen.py` regenerates the logo and share images (needs Python and Chrome).
+`art/assets.py` regenerates the logo and share images (needs Python and Chrome).
 
 ## What Neon is
 
@@ -64,3 +69,7 @@ Neon is **Gemini 4 Neon**, Google DeepMind's coding model, released 18 November 
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+## Deploying your own
+
+Set `HELIUS_RPC_URL` (or any Solana RPC URL) as a sensitive environment variable on the host. Do not commit it.
