@@ -362,7 +362,7 @@ function fdTick(){
       record(r);var rows=r.rows.filter(function(x){return !x.vote}).slice(0,8),host=$('fd-rows');
       rows.forEach(function(x){
         var el=document.createElement('div');el.className='tr new';
-        el.innerHTML='<span>'+fmt(r.slot)+'</span><span class="m">'+sh(x.sig)+'</span><span class="m">'+sh(x.payer)+'</span><span>'+x.prog.replace(/</g,'')+'</span><span>'+(x.fee!=null?fmt(x.fee)+' lam':'-')+'</span><span class="'+(x.ok&&!x.err?'yes':'no')+'">'+(!x.ok?'bad sig':x.err?'failed':'valid')+'</span>';
+        el.innerHTML='<span>'+fmt(r.slot)+'</span><span class="m">'+sh(x.sig)+'</span><span class="m">'+sh(x.payer)+'</span><span>'+x.prog.replace(/</g,'')+'</span><span>'+(x.fee!=null?fmt(x.fee)+' lam':'-')+'</span><span class="'+(x.ok&&!x.err?'yes':'no')+'">'+(!x.ok?'bad sig':x.err?'valid, tx failed':'valid')+'</span>';
         host.insertBefore(el,host.firstChild);
       });
       while(host.children.length>40)host.removeChild(host.lastChild);
