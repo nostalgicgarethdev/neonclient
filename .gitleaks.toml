@@ -1,0 +1,6 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Public Solana program ID (Jupiter v6), not a secret"
+regexes = ['''JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4''']
